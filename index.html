@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game: Thử Thách 20 Câu Đường Cao</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti cho hiệu ứng pháo hoa -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.2);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .correct-ans {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+        }
+        .wrong-ans {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .timer-danger {
+            color: #ef4444;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        input[type="text"] {
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 py-8">
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="glass-panel max-w-2xl w-full rounded-3xl p-8 md:p-12 text-center relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-8 opacity-10 text-9xl text-indigo-500 transform rotate-12 pointer-events-none">
+            <i class="fa-solid fa-gamepad"></i>
+        </div>
+        
+        <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 mb-4">
+            Đấu Trường Đường Cao
+        </h1>
+        <p class="text-xl text-slate-600 font-semibold mb-8">Kiểm tra kiến thức Tam Giác lớp 7</p>
+        
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 text-sm font-bold text-slate-600">
+            <div class="bg-indigo-50 p-4 rounded-2xl flex flex-col items-center">
+                <i class="fa-solid fa-list-ol text-2xl text-indigo-500 mb-2"></i>
+                20 Câu hỏi
+            </div>
+            <div class="bg-rose-50 p-4 rounded-2xl flex flex-col items-center">
+                <i class="fa-solid fa-stopwatch text-2xl text-rose-500 mb-2"></i>
+                10 Phút
+            </div>
+            <div class="bg-emerald-50 p-4 rounded-2xl flex flex-col items-center">
+                <i class="fa-solid fa-arrow-up-right-dots text-2xl text-emerald-500 mb-2"></i>
+                Đúng +10 điểm
+            </div>
+            <div class="bg-red-50 p-4 rounded-2xl flex flex-col items-center">
+                <i class="fa-solid fa-arrow-trend-down text-2xl text-red-500 mb-2"></i>
+                Sai -5 điểm
+            </div>
+        </div>
+
+        <button onclick="startGame()" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-extrabold text-xl py-4 px-12 rounded-full shadow-xl hover:shadow-2xl transition transform hover:-translate-y-1">
+            <i class="fa-solid fa-play mr-2"></i> VÀO THI NGAY
+        </button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="glass-panel max-w-3xl w-full rounded-3xl overflow-hidden hidden flex flex-col">
+        
+        <!-- Header: Timer & Score -->
+        <div class="bg-slate-800 text-white p-4 md:p-6 flex justify-between items-center">
+            <div class="font-bold text-lg md:text-xl flex items-center gap-2 bg-slate-700 py-1 px-4 rounded-full">
+                <i class="fa-solid fa-trophy text-yellow-400"></i> Điểm: <span id="score" class="text-yellow-400">0</span>
+            </div>
+            <div class="font-bold text-lg md:text-xl">
+                Câu <span id="question-counter">1/20</span>
+            </div>
+            <div class="font-bold text-lg md:text-xl flex items-center gap-2 bg-slate-700 py-1 px-4 rounded-full" id="timer-box">
+                <i class="fa-solid fa-clock text-rose-400"></i> <span id="timer">10:00</span>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-200 h-1.5">
+            <div id="progress-bar" class="bg-indigo-500 h-1.5 transition-all duration-300" style="width: 5%;"></div>
+        </div>
+
+        <!-- Question Area -->
+        <div class="p-6 md:p-8 flex-grow">
+            <!-- Thể loại câu hỏi -->
+            <div class="mb-4 flex justify-between items-center">
+                <span id="question-type-badge" class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border border-indigo-200">
+                    Trắc nghiệm
+                </span>
+                <button onclick="showHint()" id="hint-btn" class="text-amber-500 hover:text-amber-600 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-full text-sm font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-lightbulb"></i> Gợi ý
+                </button>
+            </div>
+
+            <!-- Khung gợi ý -->
+            <div id="hint-box" class="hidden mb-6 p-4 bg-amber-50 border-l-4 border-amber-400 text-amber-800 rounded-r-lg text-sm font-semibold italic">
+                <!-- Hint content -->
+            </div>
+
+            <!-- Câu hỏi chính -->
+            <h2 id="question-text" class="text-2xl md:text-3xl font-extrabold text-slate-800 mb-8 leading-tight">
+                <!-- Question text -->
+            </h2>
+
+            <!-- Vùng tương tác trả lời -->
+            <div id="answer-area" class="space-y-3 mb-8">
+                <!-- Buttons hoặc Input sẽ được JS gen ra ở đây -->
+            </div>
+
+            <!-- Nút xác nhận cho câu điền khuyết -->
+            <div id="submit-area" class="hidden mb-8">
+                <button onclick="checkFillInBlank()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition w-full md:w-auto">
+                    Kiểm tra đáp án
+                </button>
+            </div>
+
+            <!-- Phản hồi (Feedback) -->
+            <div id="feedback-box" class="hidden p-5 rounded-2xl mb-8 border-2 font-bold text-lg flex items-center gap-4">
+                <div id="feedback-icon" class="text-3xl"></div>
+                <div>
+                    <div id="feedback-title" class="text-xl"></div>
+                    <div id="feedback-text" class="text-sm font-medium mt-1 opacity-90"></div>
+                </div>
+            </div>
+
+            <!-- Next Button -->
+            <div class="flex justify-end">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition">
+                    Câu tiếp theo <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="glass-panel max-w-2xl w-full rounded-3xl p-8 md:p-12 text-center hidden">
+        <div class="text-7xl mb-6" id="end-icon">🎉</div>
+        <h1 class="text-4xl font-extrabold text-slate-800 mb-2" id="end-title">Tuyệt Vời!</h1>
+        <p class="text-lg text-slate-500 font-semibold mb-8">Bạn đã hoàn thành bài kiểm tra.</p>
+        
+        <div class="grid grid-cols-2 gap-6 mb-10">
+            <div class="bg-gradient-to-br from-indigo-50 to-blue-50 p-6 rounded-3xl border border-indigo-100">
+                <div class="text-slate-500 font-bold mb-2 uppercase tracking-wide text-sm">Tổng Điểm</div>
+                <div class="text-5xl font-black text-indigo-600" id="final-score">0</div>
+            </div>
+            <div class="bg-gradient-to-br from-rose-50 to-orange-50 p-6 rounded-3xl border border-rose-100">
+                <div class="text-slate-500 font-bold mb-2 uppercase tracking-wide text-sm">Thời Gian</div>
+                <div class="text-4xl font-black text-rose-500 mt-2" id="final-time">00:00</div>
+            </div>
+        </div>
+
+        <button onclick="location.reload()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 px-10 rounded-full text-lg shadow-xl transition transform hover:-translate-y-1">
+            <i class="fa-solid fa-rotate-right mr-2"></i> Chơi Lại Lần Nữa
+        </button>
+    </div>
+
+    <!-- MAIN GAME LOGIC -->
+    <script>
+        // Data 20 Câu Hỏi
+        const quizData = [
+            {
+                type: 'mcq',
+                question: 'Đường cao của tam giác là đoạn thẳng được kẻ từ một đỉnh và...',
+                options: ['Song song với cạnh đối diện', 'Vuông góc với cạnh đối diện', 'Đi qua trung điểm cạnh đối diện', 'Chia đôi góc ở đỉnh'],
+                correct: 1,
+                hint: 'Đường cao đại diện cho "chiều cao", nó giống như cột nhà đứng thẳng trên mặt đất.'
+            },
+            {
+                type: 'mcq',
+                question: 'Ba đường cao của một tam giác cùng đi qua một điểm. Điểm đó gọi là gì?',
+                options: ['Trọng tâm', 'Tâm đường tròn nội tiếp', 'Trực tâm', 'Tâm đường tròn ngoại tiếp'],
+                correct: 2,
+                hint: 'Chữ "Trực" có nghĩa là thẳng, vuông góc.'
+            },
+            {
+                type: 'fill',
+                question: 'Đối với tam giác vuông, trực tâm sẽ nằm trùng với đỉnh góc ________.',
+                answers: ['vuông', '90 độ', '90'],
+                hint: 'Góc lớn nhất trong tam giác vuông là góc nào?'
+            },
+            {
+                type: 'mcq',
+                question: 'Trong tam giác nhọn (3 góc đều < 90°), trực tâm nằm ở vị trí nào?',
+                options: ['Bên trong tam giác', 'Bên ngoài tam giác', 'Trên một cạnh tam giác', 'Trùng với một đỉnh'],
+                correct: 0,
+                hint: 'Bởi vì mọi đường cao đều rơi vào trong lòng cạnh đối diện.'
+            },
+            {
+                type: 'tf',
+                question: 'Mọi tam giác đều có chính xác 3 đường cao.',
+                options: ['Đúng', 'Sai'],
+                correct: 0,
+                hint: 'Một tam giác có 3 đỉnh và 3 cạnh đối diện tương ứng.'
+            },
+            {
+                type: 'mcq',
+                question: 'Trực tâm của một tam giác tù (có 1 góc > 90°) nằm ở đâu?',
+                options: ['Bên trong tam giác', 'Trùng với đỉnh góc tù', 'Bên ngoài tam giác', 'Trùng với đỉnh góc nhọn'],
+                correct: 2,
+                hint: 'Khi kẻ đường cao từ đỉnh góc nhọn, đường cao sẽ rơi ra ngoài phần kéo dài của cạnh đối diện.'
+            },
+            {
+                type: 'fill',
+                question: 'Khoảng cách ngắn nhất từ một điểm đến một đường thẳng chính là độ dài đoạn ________.',
+                answers: ['vuông góc', 'đường cao', 'cao'],
+                hint: 'Khi chạy trốn, bạn sẽ chạy đường vòng hay đường thẳng đứng tắp tới đích?'
+            },
+            {
+                type: 'mcq',
+                question: 'Cho tam giác ABC vuông tại A. Điểm nào sau đây là trực tâm của tam giác?',
+                options: ['Điểm B', 'Điểm C', 'Trung điểm của BC', 'Điểm A'],
+                correct: 3,
+                hint: 'Trong tam giác vuông, hai cạnh góc vuông chính là hai đường cao.'
+            },
+            {
+                type: 'tf',
+                question: 'Đường thẳng đi qua trực tâm và một đỉnh của tam giác luôn vuông góc với cạnh đối diện.',
+                options: ['Đúng', 'Sai'],
+                correct: 0,
+                hint: 'Bởi vì đường thẳng đó chính là đường cao thứ 3.'
+            },
+            {
+                type: 'mcq',
+                question: 'Trong tam giác ABC, hai đường cao BD và CE cắt nhau tại H. Đoạn thẳng AH có tính chất gì?',
+                options: ['AH song song với BC', 'AH vuông góc với BC', 'AH là tia phân giác góc A', 'AH bằng một nửa BC'],
+                correct: 1,
+                hint: 'H là giao điểm của hai đường cao, vậy H đóng vai trò là Trực tâm.'
+            },
+            {
+                type: 'fill',
+                question: 'Chỉ cần vẽ ít nhất ________ đường cao là ta có thể xác định được Trực tâm.',
+                answers: ['hai', '2'],
+                hint: 'Hai đường thẳng cắt nhau tạo ra mấy điểm chung?'
+            },
+            {
+                type: 'mcq',
+                question: 'Trong tam giác đều, 3 đường cao có tính chất gì đặc biệt?',
+                options: ['Bằng nhau', 'Cắt nhau tại đỉnh', 'Song song với nhau', 'Nằm hoàn toàn bên ngoài'],
+                correct: 0,
+                hint: 'Tam giác đều là tam giác hoàn hảo và cân xứng nhất.'
+            },
+            {
+                type: 'tf',
+                question: 'Một đường cao luôn chia tam giác ban đầu thành 2 tam giác có diện tích bằng nhau.',
+                options: ['Đúng', 'Sai'],
+                correct: 1,
+                hint: 'Đường trung tuyến mới chia đôi diện tích. Đường cao chỉ kẻ vuông góc, không chắc chắn chia đôi cạnh đáy.'
+            },
+            {
+                type: 'mcq',
+                question: '(Kiến thức cũ) Tổng số đo ba góc trong một tam giác bằng:',
+                options: ['90°', '180°', '270°', '360°'],
+                correct: 1,
+                hint: 'Số đo này bằng một nửa của một vòng tròn đầy đủ.'
+            },
+            {
+                type: 'fill',
+                question: 'Hai cạnh góc vuông của một tam giác vuông cũng đóng vai trò là hai đường ________ của tam giác đó.',
+                answers: ['cao'],
+                hint: 'Vì chúng đã tạo với nhau một góc 90 độ.'
+            },
+            {
+                type: 'mcq',
+                question: 'Tam giác MNP có H là trực tâm, biết H nằm bên ngoài tam giác. Ta có thể kết luận MNP là tam giác gì?',
+                options: ['Tam giác vuông', 'Tam giác nhọn', 'Tam giác đều', 'Tam giác tù'],
+                correct: 3,
+                hint: 'Chỉ có góc bự hơn 90 độ mới đẩy trực tâm văng ra ngoài.'
+            },
+            {
+                type: 'tf',
+                question: 'Giao điểm của ba đường cao luôn cách đều 3 đỉnh của tam giác.',
+                options: ['Đúng', 'Sai'],
+                correct: 1,
+                hint: 'Điểm cách đều 3 đỉnh là Tâm đường tròn ngoại tiếp (giao của 3 đường trung trực), không phải Trực tâm.'
+            },
+            {
+                type: 'fill',
+                question: 'Đường cao kẻ từ đỉnh góc vuông của tam giác vuông sẽ chia tam giác đó thành hai tam giác ________.',
+                answers: ['vuông', 'vuông góc'],
+                hint: 'Vì đường cao kẻ xuống tạo ra góc 90 độ với cạnh huyền.'
+            },
+            {
+                type: 'mcq',
+                question: 'Trong thực tế xây dựng cầu đường, người ta ứng dụng đường vuông góc để làm gì?',
+                options: ['Để làm đường vòng vèo ngắm cảnh', 'Để tìm khoảng cách xa nhất', 'Để tối ưu đường đi ngắn nhất, tiết kiệm chi phí', 'Để trang trí cho đẹp'],
+                correct: 2,
+                hint: 'Đường vuông góc luôn là đoạn thẳng có độ dài ngắn nhất.'
+            },
+            {
+                type: 'mcq',
+                question: 'Dựa vào tính chất đồng quy, nếu bị mất dụng cụ đo góc (ê-ke), ta có thể vẽ đường cao thứ 3 bằng cách nào?',
+                options: ['Đo cạnh và chia đôi', 'Vẽ ngẫu nhiên', 'Nối đỉnh còn lại đi qua Trực tâm H của 2 đường cao kia', 'Không thể vẽ được'],
+                correct: 2,
+                hint: 'Ba đường cao luôn luôn phải gặp nhau tại một điểm.'
+            }
+        ];
+
+        // Trộn ngẫu nhiên thứ tự câu hỏi để mỗi lần chơi là một trải nghiệm mới
+        // (Nếu muốn giữ nguyên thứ tự, xoá dòng dưới)
+        // quizData.sort(() => Math.random() - 0.5);
+
+        let currentQIndex = 0;
+        let score = 0;
+        let timeLeft = 600; // 10 phút = 600 giây
+        let timerInterval;
+        let isAnswered = false;
+
+        // Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        
+        const qCounter = document.getElementById('question-counter');
+        const scoreSpan = document.getElementById('score');
+        const timerSpan = document.getElementById('timer');
+        const timerBox = document.getElementById('timer-box');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const typeBadge = document.getElementById('question-type-badge');
+        const qText = document.getElementById('question-text');
+        const ansArea = document.getElementById('answer-area');
+        const submitArea = document.getElementById('submit-area');
+        
+        const hintBtn = document.getElementById('hint-btn');
+        const hintBox = document.getElementById('hint-box');
+        
+        const feedbackBox = document.getElementById('feedback-box');
+        const fbIcon = document.getElementById('feedback-icon');
+        const fbTitle = document.getElementById('feedback-title');
+        const fbText = document.getElementById('feedback-text');
+        const nextBtn = document.getElementById('next-btn');
+
+        // Sounds (Optional - using browser beep if needed, but visual is enough)
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            score = 0;
+            currentQIndex = 0;
+            timeLeft = 600;
+            updateScore(0);
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            loadQuestion();
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            timerSpan.textContent = `${m}:${s}`;
+            
+            if (timeLeft <= 60) {
+                timerBox.classList.add('timer-danger');
+                timerBox.classList.replace('bg-slate-700', 'bg-red-100');
+            }
+            
+            if (timeLeft <= 0) {
+                endGame(true);
+            }
+        }
+
+        function updateScore(change) {
+            score += change;
+            // Cho phép điểm âm hoặc kịch sàn 0
+            // if(score < 0) score = 0; 
+            scoreSpan.textContent = score;
+            
+            // Effect pop
+            scoreSpan.style.transform = 'scale(1.5)';
+            setTimeout(() => scoreSpan.style.transform = 'scale(1)', 200);
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            const q = quizData[currentQIndex];
+            
+            // UI Update
+            qCounter.textContent = `${currentQIndex + 1}/20`;
+            progressBar.style.width = `${((currentQIndex + 1) / 20) * 100}%`;
+            
+            qText.textContent = q.question;
+            hintBox.textContent = q.hint;
+            hintBox.classList.add('hidden');
+            hintBtn.classList.remove('hidden');
+            
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            ansArea.innerHTML = '';
+            submitArea.classList.add('hidden');
+
+            // Render type
+            if (q.type === 'mcq') {
+                typeBadge.textContent = "Trắc nghiệm";
+                typeBadge.className = "bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+                
+                // Shuffle options for MCQ
+                let optionsWithIndex = q.options.map((opt, i) => ({ text: opt, originalIndex: i }));
+                optionsWithIndex.sort(() => Math.random() - 0.5);
+
+                optionsWithIndex.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-lg flex items-center gap-4";
+                    const letter = String.fromCharCode(65 + idx);
+                    btn.innerHTML = `<span class="bg-slate-100 text-slate-500 w-10 h-10 rounded-full flex items-center justify-center font-black shrink-0 border border-slate-200">${letter}</span> <span>${opt.text}</span>`;
+                    
+                    btn.onclick = () => handleAnswerChoice(btn, opt.originalIndex === q.correct, optionsWithIndex, q.correct);
+                    ansArea.appendChild(btn);
+                });
+            } 
+            else if (q.type === 'tf') {
+                typeBadge.textContent = "Đúng / Sai";
+                typeBadge.className = "bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+                
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xl text-center";
+                    btn.textContent = opt;
+                    btn.onclick = () => handleAnswerChoice(btn, idx === q.correct, q.options.map((_, i) => ({originalIndex: i})), q.correct);
+                    ansArea.appendChild(btn);
+                });
+            }
+            else if (q.type === 'fill') {
+                typeBadge.textContent = "Điền khuyết";
+                typeBadge.className = "bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+                
+                const input = document.createElement('input');
+                input.type = "text";
+                input.id = "fill-input";
+                input.placeholder = "Nhập câu trả lời của bạn vào đây...";
+                input.className = "w-full p-4 rounded-2xl border-2 border-slate-200 text-xl font-bold text-slate-700 bg-white text-center focus:outline-none";
+                
+                // Bắt sự kiện Enter
+                input.addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') checkFillInBlank();
+                });
+
+                ansArea.appendChild(input);
+                submitArea.classList.remove('hidden');
+                setTimeout(() => input.focus(), 100);
+            }
+        }
+
+        function showHint() {
+            hintBox.classList.remove('hidden');
+            hintBtn.classList.add('hidden');
+        }
+
+        function triggerConfetti() {
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: ['#4f46e5', '#ec4899', '#10b981', '#f59e0b']
+            });
+        }
+
+        // Xử lý nút bấm MCQ & TF
+        function handleAnswerChoice(selectedBtn, isCorrect, currentOptionsMap, correctIndexOriginal) {
+            if (isAnswered) return;
+            isAnswered = true;
+            hintBtn.classList.add('hidden');
+
+            const allBtns = ansArea.querySelectorAll('button');
+            allBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                
+                // Tô màu đáp án đúng
+                if(currentOptionsMap[idx].originalIndex === correctIndexOriginal) {
+                    btn.classList.remove('border-slate-200', 'bg-white', 'opacity-60');
+                    btn.classList.add('correct-ans');
+                }
+            });
+
+            processResult(isCorrect, selectedBtn);
+        }
+
+        // Xử lý câu điền khuyết
+        function checkFillInBlank() {
+            if (isAnswered) return;
+            const inputEle = document.getElementById('fill-input');
+            const userAnswer = inputEle.value.trim().toLowerCase();
+            
+            if (userAnswer === "") return; // Yêu cầu nhập
+
+            isAnswered = true;
+            hintBtn.classList.add('hidden');
+            submitArea.classList.add('hidden');
+            inputEle.disabled = true;
+
+            const q = quizData[currentQIndex];
+            const isCorrect = q.answers.some(ans => ans.toLowerCase() === userAnswer);
+
+            if (isCorrect) {
+                inputEle.classList.remove('border-slate-200');
+                inputEle.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+            } else {
+                inputEle.classList.remove('border-slate-200');
+                inputEle.classList.add('bg-red-100', 'border-red-500', 'text-red-800', 'line-through');
+            }
+
+            processResult(isCorrect, null, q.answers[0]);
+        }
+
+        function processResult(isCorrect, selectedBtn = null, fillCorrectWord = null) {
+            feedbackBox.classList.remove('hidden', 'bg-red-50', 'border-red-200', 'text-red-800', 'bg-green-50', 'border-green-200', 'text-green-800');
+            
+            if (isCorrect) {
+                updateScore(10);
+                triggerConfetti();
+                
+                feedbackBox.classList.add('bg-green-50', 'border-green-200', 'text-green-800');
+                fbIcon.innerHTML = '<i class="fa-solid fa-face-laugh-beam"></i>';
+                fbTitle.textContent = "+10 Điểm. Chính xác!";
+                fbText.textContent = "Bạn nắm bài rất vững.";
+            } else {
+                updateScore(-5);
+                if (selectedBtn) {
+                    selectedBtn.classList.remove('opacity-60');
+                    selectedBtn.classList.add('wrong-ans');
+                }
+                
+                feedbackBox.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+                fbIcon.innerHTML = '<i class="fa-solid fa-face-frown-open"></i>';
+                fbTitle.textContent = "-5 Điểm. Sai mất rồi!";
+                
+                if (fillCorrectWord) {
+                    fbText.textContent = `Đáp án đúng phải là: "${fillCorrectWord.toUpperCase()}"`;
+                } else {
+                    fbText.textContent = "Hãy xem lại lý thuyết nhé!";
+                }
+            }
+
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            if (currentQIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                endGame(false);
+            }
+        }
+
+        function endGame(isTimeOut = false) {
+            clearInterval(timerInterval);
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+
+            const timeUsed = 600 - timeLeft;
+            const m = Math.floor(timeUsed / 60).toString().padStart(2, '0');
+            const s = (timeUsed % 60).toString().padStart(2, '0');
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-time').textContent = isTimeOut ? "Hết Giờ" : `${m}:${s}`;
+
+            const endIcon = document.getElementById('end-icon');
+            const endTitle = document.getElementById('end-title');
+
+            if (isTimeOut) {
+                endIcon.textContent = "⏰";
+                endTitle.textContent = "Hết Thời Gian!";
+                endTitle.className = "text-4xl font-extrabold text-rose-600 mb-2";
+            } else if (score >= 150) {
+                endIcon.textContent = "🏆";
+                endTitle.textContent = "Thiên Tài Hình Học!";
+                triggerConfetti();
+                setTimeout(triggerConfetti, 1000);
+            } else if (score >= 100) {
+                endIcon.textContent = "🌟";
+                endTitle.textContent = "Tuyệt Vời!";
+                triggerConfetti();
+            } else if (score >= 50) {
+                endIcon.textContent = "👍";
+                endTitle.textContent = "Khá Tốt!";
+            } else {
+                endIcon.textContent = "📚";
+                endTitle.textContent = "Cần Cố Gắng Hơn!";
+            }
+        }
+    </script>
+</body>
+</html>
